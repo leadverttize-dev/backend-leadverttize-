@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { formSubmissionLimiter } from "../middleware/rateLimit.js";
+import { chatLimiter } from "../middleware/rateLimit.js";
 
 const router = Router();
 
@@ -25,7 +25,7 @@ interface ChatAnswer {
 function buildApprovedReply(raw: string): ChatAnswer {
   const q = raw.toLowerCase();
 
-  if (/(demo|book|call|meeting|schedule|walkthrough|talk)/.test(q)) {
+  if (/\b(demo|demos|book|booking|call|calls|meeting|meetings|schedule|walkthrough|talk)\b/.test(q)) {
     return {
       reply:
         "You can book a 20-minute walkthrough directly on this page — pick your market and preferred timezone in the Book a Demo section, or email muradbutt256@gmail.com.",
@@ -37,7 +37,7 @@ function buildApprovedReply(raw: string): ChatAnswer {
     };
   }
 
-  if (/(price|pricing|cost|plan|fee|subscription|\$)/.test(q)) {
+  if (/\b(price|prices|pricing|cost|costs|plan|plans|fee|fees|subscription|subscriptions)\b|\$/.test(q)) {
     return {
       reply:
         "Subscription plans are currently being validated with our Dubai pilot agencies, with assisted onboarding and implementation tailored to your database size. We confirm exact terms during your demo walkthrough.",
@@ -49,7 +49,7 @@ function buildApprovedReply(raw: string): ChatAnswer {
     };
   }
 
-  if (/(dubai|uae|pilot|uk|pakistan|market|region|country|where)/.test(q)) {
+  if (/\b(dubai|uae|pilot|uk|united kingdom|pakistan|market|markets|region|country|where)\b/.test(q)) {
     return {
       reply:
         "Yes — Leadvertize is launching first with real estate agencies and property developers in Dubai, UAE, with planned expansion into the United Kingdom and Pakistan next.",
@@ -61,7 +61,7 @@ function buildApprovedReply(raw: string): ChatAnswer {
     };
   }
 
-  if (/(reactivat|dormant|cold|csv|crm|import|database|spreadsheet)/.test(q)) {
+  if (/\b(reactivate|reactivation|reactivating|dormant|cold|csv|crm|import|database|databases|spreadsheet|spreadsheets)\b/.test(q)) {
     return {
       reply:
         "Leadvertize imports past enquiries from your CRM or CSV spreadsheets, deduplicates records, verifies consent eligibility, and drafts personalised follow-ups that your team approves before sending.",
@@ -74,7 +74,12 @@ function buildApprovedReply(raw: string): ChatAnswer {
     };
   }
 
-  if (/(guardrail|human|takeover|safe|hallucinat|consent|opt|privacy|trust|ai)/.test(q)) {
+  if (
+    !/\bengines?\b/.test(q) &&
+    /\b(guardrail|guardrails|human|takeover|safe|safety|hallucinate|hallucination|consent|opt-out|opt out|privacy|trust|ai)\b/.test(
+      q
+    )
+  ) {
     return {
       reply:
         "Your team stays in full control: outbound campaigns require human approval before launch, AI replies strictly from your approved property knowledge (never inventing prices or yields), opt-outs pause automation immediately, and advisors can take over any conversation in one click.",
@@ -87,7 +92,7 @@ function buildApprovedReply(raw: string): ChatAnswer {
     };
   }
 
-  if (/(engine|platform|feature|work|workflow|how)/.test(q)) {
+  if (/\b(engine|engines|platform|feature|features|workflow|workflows)\b/.test(q)) {
     return {
       reply:
         "Leadvertize connects five engines in one workflow: Lead Reactivation, Authority & Content, Prospecting & Outreach, AI Sales Agent, and Revenue Operations reporting — turning cold CRM enquiries into calendar-booked advisor calls.",
@@ -100,7 +105,7 @@ function buildApprovedReply(raw: string): ChatAnswer {
     };
   }
 
-  if (/(founder|murad|who|team|experience|about)/.test(q)) {
+  if (/\b(founder|murad|who|team|experience|about)\b/.test(q)) {
     return {
       reply:
         "Leadvertize was founded by Murad Butt, drawing on 8 years of marketing and Revenue Operations experience working hands-on with 50 real estate companies across the UAE, UK, and Pakistan.",
@@ -128,7 +133,7 @@ function buildApprovedReply(raw: string): ChatAnswer {
  * POST /api/v1/chat
  * Guardrailed landing page assistant powered by approved Leadvertize knowledge.
  */
-router.post("/", formSubmissionLimiter, (req, res, next) => {
+router.post("/", chatLimiter, (req, res, next) => {
   try {
     const { message } = chatMessageSchema.parse(req.body);
     const answer = buildApprovedReply(message);

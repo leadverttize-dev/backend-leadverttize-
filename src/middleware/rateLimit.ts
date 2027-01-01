@@ -27,3 +27,19 @@ export const formSubmissionLimiter = rateLimit({
     },
   },
 });
+
+// Separate budget for the landing assistant so chatting never consumes
+// the visitor's demo-request / pilot-update submission allowance.
+export const chatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 40,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    ok: false,
+    error: {
+      code: "CHAT_RATE_LIMITED",
+      message: "You're sending messages quickly. Please wait a moment and try again.",
+    },
+  },
+});
